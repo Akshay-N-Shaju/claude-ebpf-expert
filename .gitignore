@@ -1,0 +1,7 @@
+.DS_Store
+*.o
+*.skel.h
+vmlinux.h
+target/
+build/
+__pycache__/
