@@ -103,7 +103,27 @@ Follow these rules from the start. Most verifier rejections come from breaking o
 For any rejection, read `references/verifier.md`. Run
 `python3 <skill-dir>/scripts/explain_verifier_log.py <log>` on the log for a first diagnosis.
 
-### 7. Build, load, test
+### 7. Rule check (required after every kernel-side edit)
+Run the rule checker on every eBPF source you wrote or changed, before building and before
+saying the work is done:
+
+```bash
+python3 <skill-dir>/scripts/ebpf_lint.py <project-dir-or-files>
+```
+
+It checks license sections and SPDX headers, GPL-only helpers, heap use, stack size, floats,
+libc calls, loop bounds, NULL checks, ring buffer submit/discard, packet bounds checks, map
+definitions, section names, CO-RE reads and Aya crate attributes.
+- **Show the user every warning and error**, grouped by rule ID, in your reply. Never hide one.
+- **Fix every error** and run it again until there are none.
+- **Fix warnings** too, or give the user a reason for each one you keep. Put the reason in the
+  suppression comment: `// ebpf-lint: ignore[LOOP002] n clamped to MAX_ARGS above`.
+- If Python is not available, go through `references/rules.md` by hand and report the same way.
+
+`references/rules.md` explains each rule ID, why it exists and how to fix it, plus rules that need
+a human check (return codes, sleepable contexts, spin locks, tail-call limits).
+
+### 8. Build, load, test
 - Build with the template's Makefile or cargo xtask. Generate `vmlinux.h` with
   `scripts/gen_vmlinux.sh`.
 - Check that it loads: `bpftool prog load` or run the loader, then `bpftool prog show`,
@@ -112,7 +132,7 @@ For any rejection, read `references/verifier.md`. Run
   real traffic or workloads in the VM. See `references/testing.md`.
 - Measure verifier cost with `veristat` when programs are large or near the 1M instruction limit.
 
-### 8. Harden and ship
+### 9. Harden and ship
 - Privileges: run with the minimum capabilities (`CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`) and
   not full root where possible. See `references/security.md`.
 - Portability: CO-RE relocations, `bpf_core_field_exists` / `bpf_core_type_exists` guards, and
@@ -126,11 +146,13 @@ When you finish a design or implementation, state:
 - domain, hook points and why, minimum kernel version
 - maps with their types and sizes, and the user-space data path
 - stack (C/libbpf, Rust/Aya, Rust/libbpf-rs) and why
+- rule check result: the errors fixed, and each remaining warning with its reason
 - how to build, run and test it, and where it needs a Linux VM
 - known limits (dropped events, hooks that may be inlined, privileges needed)
 
 ## Reference index
 Load only what the task needs.
+- `references/rules.md`: every required rule with its lint ID (license, loops, memory, maps, packets)
 - `references/program-types.md`: every program type, attach point, context and return codes
 - `references/maps.md`: map types, choosing one, sizing, pinning, per-CPU patterns
 - `references/helpers-kfuncs.md`: common helpers and kfuncs, and which program types can call them
