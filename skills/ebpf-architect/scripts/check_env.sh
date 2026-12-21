@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Report whether this machine can build and run eBPF programs.
+# Prints one line per check: OK / WARN / MISSING, then a summary.
+set -u
+
+ok()   { printf '  OK       %-22s %s\n' "$1" "$2"; }
+warn() { printf '  WARN     %-22s %s\n' "$1" "$2"; WARNS=$((WARNS+1)); }
+miss() { printf '  MISSING  %-22s %s\n' "$1" "$2"; MISSES=$((MISSES+1)); }
+WARNS=0; MISSES=0
+
+os="$(uname -s)"
+echo "eBPF environment check ($(uname -srm))"
+
+if [ "$os" != "Linux" ]; then
+  miss "linux kernel" "$os cannot load eBPF. Build and run in a Linux VM (Lima: 'limactl start template://ubuntu-lts', OrbStack, UTM, WSL2)."
+  for t in clang rustc cargo; do
+    command -v "$t" >/dev/null 2>&1 && ok "$t (host)" "$($t --version 2>/dev/null | head -1)"
+  done
+  echo; echo "summary: not Linux, so write code here and build/test inside a Linux VM"
+  exit 2
+fi
+
+# Kernel version
+kv="$(uname -r)"; major="${kv%%.*}"; rest="${kv#*.}"; minor="${rest%%[.-]*}"
+kver=$((major * 100 + minor))
+if [ "$kver" -ge 515 ]; then ok "kernel" "$kv"
+elif [ "$kver" -ge 508 ]; then warn "kernel" "$kv (ring buffer OK; no bpf_loop, kfuncs limited; 5.15+ recommended)"
+elif [ "$kver" -ge 418 ]; then warn "kernel" "$kv (no ring buffer, no CO-RE-friendly BTF by default; use perf buffers)"
+else miss "kernel" "$kv is too old for modern eBPF (need 4.18+, 5.15+ recommended)"; fi
+
+# BTF
+if [ -r /sys/kernel/btf/vmlinux ]; then ok "BTF" "/sys/kernel/btf/vmlinux"
+else miss "BTF" "no /sys/kernel/btf/vmlinux: CO-RE needs BTF (CONFIG_DEBUG_INFO_BTF=y) or a BTFHub file"; fi
+
+# Kernel config bits
+cfg=""
+for f in "/boot/config-$kv" /proc/config.gz; do [ -r "$f" ] && cfg="$f" && break; done
+if [ -n "$cfg" ]; then
+  rd() { if [ "${cfg##*.}" = "gz" ]; then zcat "$cfg"; else cat "$cfg"; fi; }
+  for opt in CONFIG_BPF_SYSCALL CONFIG_BPF_JIT CONFIG_DEBUG_INFO_BTF CONFIG_BPF_LSM CONFIG_SCHED_CLASS_EXT; do
+    val="$(rd | grep -E "^$opt=" | cut -d= -f2)"
+    case "$opt:$val" in
+      *:y) ok "$opt" "y" ;;
+      CONFIG_BPF_LSM:*|CONFIG_SCHED_CLASS_EXT:*) warn "$opt" "${val:-not set} (needed only for LSM BPF / sched_ext)" ;;
+      *) miss "$opt" "${val:-not set}" ;;
+    esac
+  done
+else
+  warn "kernel config" "not readable (/boot/config-$kv or /proc/config.gz)"
+fi
+
+if [ -r /sys/kernel/security/lsm ]; then
+  lsm="$(cat /sys/kernel/security/lsm)"
+  case ",$lsm," in *,bpf,*) ok "LSM list" "$lsm" ;; *) warn "LSM list" "$lsm (add 'bpf' via lsm= boot param for LSM BPF)" ;; esac
+fi
+
+jit="$(cat /proc/sys/net/core/bpf_jit_enable 2>/dev/null || echo '?')"
+[ "$jit" = "1" ] && ok "JIT" "enabled" || warn "JIT" "bpf_jit_enable=$jit"
+unpriv="$(cat /proc/sys/kernel/unprivileged_bpf_disabled 2>/dev/null || echo '?')"
+ok "unprivileged_bpf" "disabled=$unpriv (loading needs CAP_BPF or root)"
+
+# Tools
+ver() { "$@" 2>/dev/null | head -1; }
+if command -v clang >/dev/null 2>&1; then
+  cv="$(clang --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  [ "${cv%%.*}" -ge 12 ] 2>/dev/null && ok "clang" "$cv" || warn "clang" "$cv (need 12+, 16+ recommended)"
+else miss "clang" "install clang/llvm (apt install clang llvm)"; fi
+command -v llvm-strip >/dev/null 2>&1 && ok "llvm-strip" "found" || warn "llvm-strip" "not found (optional)"
+command -v bpftool >/dev/null 2>&1 && ok "bpftool" "$(ver bpftool version)" || miss "bpftool" "apt install linux-tools-\$(uname -r) or build from github.com/libbpf/bpftool"
+if pkg-config --exists libbpf 2>/dev/null; then ok "libbpf" "$(pkg-config --modversion libbpf)"
+else warn "libbpf" "no system libbpf (fine if vendored as a submodule, or using Aya)"; fi
+command -v pahole >/dev/null 2>&1 && ok "pahole" "$(ver pahole --version)" || warn "pahole" "not found (optional: inspect struct layouts)"
+command -v bpftrace >/dev/null 2>&1 && ok "bpftrace" "$(ver bpftrace --version)" || warn "bpftrace" "not found (optional: prototyping)"
+command -v veristat >/dev/null 2>&1 && ok "veristat" "found" || warn "veristat" "not found (optional: verifier stats)"
+
+# Rust
+if command -v cargo >/dev/null 2>&1; then
+  ok "cargo" "$(ver cargo --version)"
+  rustup toolchain list 2>/dev/null | grep -q nightly && ok "rust nightly" "installed (needed to build Aya eBPF crates)" || warn "rust nightly" "rustup toolchain install nightly --component rust-src"
+  command -v bpf-linker >/dev/null 2>&1 && ok "bpf-linker" "found" || warn "bpf-linker" "cargo install bpf-linker (needed for Aya)"
+else
+  warn "cargo" "not installed (only needed for Rust: curl https://sh.rustup.rs -sSf | sh)"
+fi
+
+# Privileges
+if [ "$(id -u)" = "0" ]; then ok "privileges" "root"
+elif command -v capsh >/dev/null 2>&1 && capsh --print | grep -qE 'cap_bpf|cap_sys_admin'; then ok "privileges" "has CAP_BPF/CAP_SYS_ADMIN"
+else warn "privileges" "not root: load with sudo or grant CAP_BPF,CAP_PERFMON,CAP_NET_ADMIN"; fi
+
+mountpoint -q /sys/fs/bpf 2>/dev/null && ok "bpffs" "/sys/fs/bpf mounted" || warn "bpffs" "mount -t bpf bpf /sys/fs/bpf (needed for pinning)"
+[ -d /sys/kernel/tracing/events ] || [ -d /sys/kernel/debug/tracing/events ] && ok "tracefs" "available" || warn "tracefs" "mount -t tracefs nodev /sys/kernel/tracing"
+
+echo
+echo "summary: $MISSES missing, $WARNS warning(s)"
+[ "$MISSES" -eq 0 ]
