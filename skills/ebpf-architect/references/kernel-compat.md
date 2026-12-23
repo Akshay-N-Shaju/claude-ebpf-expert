@@ -14,18 +14,18 @@ features at runtime instead of trusting `uname -r`.
 ## Feature → minimum upstream kernel
 - 4.1: kprobes, TC cls_bpf
 - 4.7: tracepoints · 4.8: XDP · 4.9: perf_event programs
-- 4.10: cgroup skb/sock · 4.14: bpf-to-bpf function calls are 4.16, sockmap 4.14
+- 4.10: cgroup skb/sock · 4.14: sockmap · 4.16: bpf-to-bpf function calls
 - 4.17: raw tracepoints · 4.18: BTF in the kernel (types only), bpf_fib_lookup
 - 4.20: queue/stack maps, flow_dissector
-- 5.1: bpf_spin_lock · 5.2: global data (.data/.bss/.rodata), 1M-instruction verifier limit
-  (it was 4096 instructions for unprivileged, 128k states before)
-- 5.3: bounded loops, CAP limits relaxed
+- 5.1: bpf_spin_lock · 5.2: global data (.data/.bss/.rodata), 1M processed-instruction
+  verifier limit (before: 4096 instructions per program, 128k processed)
+- 5.3: bounded loops
 - 5.4: `/sys/kernel/btf/vmlinux` (CONFIG_DEBUG_INFO_BTF), which CO-RE needs
 - 5.5: fentry/fexit, `bpf_probe_read_kernel`/`_user`, BTF-typed tracing
 - 5.6: struct_ops (TCP congestion control), batch map ops
 - 5.7: LSM BPF, bpf_link for cgroup
-- 5.8: **ring buffer**, `CAP_BPF` / `CAP_PERFMON`, BPF iterators, XDP bpf_link 5.9
-- 5.9: sk_lookup · 5.10: sleepable programs, `bpf_d_path`, inode storage
+- 5.8: **ring buffer**, `CAP_BPF` / `CAP_PERFMON`, BPF iterators
+- 5.9: sk_lookup, XDP bpf_link · 5.10: sleepable programs, `bpf_d_path`, inode storage
 - 5.11: task storage, memcg-based accounting (no more RLIMIT_MEMLOCK), `bpf_get_current_task_btf`
 - 5.13: kfunc calls from BPF, `bpf_snprintf`, `bpf_for_each_map_elem`
 - 5.15: `bpf_get_attach_cookie`, `bpf_get_func_ip`
@@ -34,9 +34,9 @@ features at runtime instead of trusting `uname -r`.
 - 6.1: user ringbuf, dynptrs begin · 6.2: `bpf_obj_new`, linked lists, task kfuncs, cgroup storage
 - 6.3: rbtree, cpumask kfuncs · 6.4: **open-coded iterators (`bpf_for`)**, refcounted objects,
   netfilter programs, skb/xdp dynptrs
-- 6.6: **tcx** (link-based TC), uprobe.multi · 6.7: netkit, BPF token starts
+- 6.6: **tcx** (link-based TC), uprobe.multi · 6.7: netkit
 - 6.8: `bpf_get_file_xattr`
-- 6.9: BPF arena · 6.10: crypto kfuncs · 6.11: HID-BPF struct_ops
+- 6.9: BPF arena, BPF token · 6.10: crypto kfuncs · 6.11: HID-BPF struct_ops
 - 6.12: **sched_ext**, `bpf_path_d_path` · 6.13: sched_ext kfunc renames
   (`scx_bpf_dispatch` became `scx_bpf_dsq_insert`)
 
