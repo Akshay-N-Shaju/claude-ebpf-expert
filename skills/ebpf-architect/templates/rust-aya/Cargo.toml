@@ -1,0 +1,5 @@
+# User-space workspace. The eBPF crate is built separately (nightly, bpfel-unknown-none).
+[workspace]
+resolver = "2"
+members = ["myapp", "myapp-common"]
+exclude = ["myapp-ebpf"]
