@@ -1,0 +1,6 @@
+# `cargo build --release` in this directory builds the eBPF object with bpf-linker.
+[build]
+target = "bpfel-unknown-none"
+
+[unstable]
+build-std = ["core"]
