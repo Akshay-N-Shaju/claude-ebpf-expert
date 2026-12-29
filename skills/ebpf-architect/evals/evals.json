@@ -1,0 +1,85 @@
+{
+  "skill_name": "ebpf-architect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to see every file that gets deleted on my Ubuntu 22.04 servers, with the process name and PID. Write it in C.",
+      "expected_output": "Designs before coding: tracing domain, fentry/do_unlinkat (or tp/syscalls/sys_enter_unlinkat) with reasons, kernel 5.15 OK, ring buffer for events. C libbpf + CO-RE + skeleton, starting from templates/c/tracer. Runs ebpf_lint.py and reports the result. Gives build/run commands and required capabilities.",
+      "assertions": [
+        "States the hook choice and why (fentry or tracepoint over kprobe)",
+        "Uses BPF_MAP_TYPE_RINGBUF with a NULL-checked bpf_ringbuf_reserve and submit",
+        "Has an SPDX header and a GPL-compatible SEC(\"license\")",
+        "Reads kernel memory via BPF_CORE_READ/bpf_probe_read or typed fentry args",
+        "Reports the ebpf_lint.py result"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Build me a Rust XDP program that drops UDP packets to port 9999 and counts how many it dropped. I'm on a MacBook.",
+      "expected_output": "Explains that eBPF needs Linux and gives Lima/OrbStack setup. Uses Aya (Rust default), XDP with a bounds-checked ptr_at for eth/ip/udp, PerCpuArray counter, XDP_DROP/XDP_PASS. License static with NUL. Runs the linter on the eBPF crate.",
+      "assertions": [
+        "Says it must be built and run in a Linux VM and how",
+        "Every packet header read is bounds-checked against data_end",
+        "Has #![no_std], #![no_main], a #[panic_handler] and a NUL-terminated license",
+        "Counter uses a per-CPU map or an atomic add"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "My program fails to load with:\n\n; *val += 1; @ prog.bpf.c:43\n6: (79) r1 = *(u64 *)(r0 +0)\nR0 invalid mem access 'map_value_or_null'\n\nWhat's wrong?",
+      "expected_output": "Diagnoses a missing NULL check after bpf_map_lookup_elem at line 43 and shows the fix. May run explain_verifier_log.py.",
+      "assertions": [
+        "Identifies the missing NULL check on the map lookup result",
+        "Shows corrected code with if (!val) before the dereference"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Review this eBPF code for problems:\n\n#include \"vmlinux.h\"\n#include <bpf/bpf_helpers.h>\nSEC(\"kprobe/do_sys_openat2\")\nint p(struct pt_regs *ctx) {\n  char buf[600];\n  int n = ctx->di;\n  for (int i = 0; i < n; i++) buf[i] = 0;\n  bpf_printk(\"%d\", n);\n  return 0;\n}\nchar LICENSE[] SEC(\"license\") = \"Proprietary\";",
+      "expected_output": "Runs or mirrors ebpf_lint.py and reports each rule ID: missing SPDX (LIC003), GPL-only bpf_printk with a non-GPL license (LIC002), 600-byte stack array (MEM002), variable loop bound (LOOP002), debug print (DBG001). Gives fixes.",
+      "assertions": [
+        "Flags the non-GPL license with a GPL-only helper",
+        "Flags the stack array over 512 bytes",
+        "Flags the unbounded loop bound n",
+        "Lists findings with rule IDs"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "We need to block any process in a specific container from executing /usr/bin/curl. What's the right eBPF approach?",
+      "expected_output": "Security domain: LSM BPF (bprm_check_security or file_open), scoped by cgroup id or lsm_cgroup; explains why tracing cannot enforce; kernel 5.7+ with bpf in lsm=; matches on inode/dev rather than path strings where possible; notes fail-safe behaviour and privileges.",
+      "assertions": [
+        "Chooses LSM BPF, not kprobe/tracepoint, for enforcement",
+        "Scopes to the container via cgroup id or lsm_cgroup",
+        "Mentions CONFIG_BPF_LSM and the lsm= boot parameter"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Port the BCC tool opensnoop to something that runs on many kernels without kernel headers installed.",
+      "expected_output": "Recommends libbpf + CO-RE (or libbpf-rs), vmlinux.h, tracepoints sys_enter/exit_openat, ring buffer with perf buffer fallback for <5.8, const volatile filters instead of templating.",
+      "assertions": [
+        "Uses CO-RE with vmlinux.h instead of BCC runtime compilation",
+        "Explains how to support kernels older than 5.8 or states the minimum kernel"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Write a sched_ext scheduler that gives priority to processes named 'game'.",
+      "expected_output": "Scheduling domain, sched_ext needs 6.12+ and CONFIG_SCHED_CLASS_EXT; struct_ops with select_cpu/enqueue/dispatch; starts from scx examples; mentions the watchdog fallback; lints the code.",
+      "assertions": [
+        "States the kernel 6.12+ requirement",
+        "Uses struct sched_ext_ops via SEC(\".struct_ops.link\")"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Measure p99 latency of vfs_read per process and show a histogram every 5 seconds.",
+      "expected_output": "fentry/fexit on vfs_read (or kprobe fallback), start time in a hash keyed by tid, log2 histogram aggregated in kernel (array or per-CPU), user space prints periodically; avoids per-event streaming.",
+      "assertions": [
+        "Aggregates the histogram in the kernel instead of streaming every event",
+        "Keys start timestamps by thread id"
+      ]
+    }
+  ]
+}
