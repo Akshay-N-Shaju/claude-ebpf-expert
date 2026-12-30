@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests (linter, verifier log explainer)
+        run: python -m unittest discover -v tests
+      - name: Rule check on templates
+        run: python skills/ebpf-architect/scripts/ebpf_lint.py skills/ebpf-architect/templates --strict
+      - name: Shellcheck
+        run: shellcheck install.sh skills/ebpf-architect/scripts/*.sh
+      - name: Validate JSON
+        run: for f in skills/ebpf-architect/evals/*.json; do python -m json.tool "$f" > /dev/null; done
+      - name: Check SKILL.md frontmatter
+        run: |
+          head -1 skills/ebpf-architect/SKILL.md | grep -qx -- '---'
+          grep -q '^name: ebpf-architect$' skills/ebpf-architect/SKILL.md
+          grep -q '^description: ' skills/ebpf-architect/SKILL.md
+
+  c-templates:
+    name: Build and load C templates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm libbpf-dev libelf-dev zlib1g-dev pkg-config \
+            linux-tools-common "linux-tools-$(uname -r)" iproute2
+      - name: Environment check
+        run: bash skills/ebpf-architect/scripts/check_env.sh || true
+      - name: Build tracer
+        working-directory: skills/ebpf-architect/templates/c/tracer
+        run: make
+      - name: Load tracer (verifier must accept it)
+        working-directory: skills/ebpf-architect/templates/c/tracer
+        run: |
+          sudo timeout 5 ./tracer > out.txt 2> err.txt &
+          sleep 2
+          for i in 1 2 3; do /bin/true; done   # generate exec events
+          code=0; wait $! || code=$?
+          cat err.txt; head -20 out.txt
+          [ "${code:-0}" = "124" ] || { echo "tracer exited with ${code:-0}, expected timeout (124)"; exit 1; }
+          grep -q true out.txt
+      - name: Build XDP firewall
+        working-directory: skills/ebpf-architect/templates/c/xdp
+        run: make
+      - name: Load XDP firewall on a veth pair
+        working-directory: skills/ebpf-architect/templates/c/xdp
+        run: |
+          sudo ip link add v0 type veth peer name v1
+          sudo ip link set v0 up && sudo ip link set v1 up
+          sudo timeout 5 ./xdp_fw -i v0 -s -d 203.0.113.0/24 > out.txt 2>&1 || code=$?
+          cat out.txt
+          [ "${code:-0}" = "124" ] || { echo "xdp_fw exited with ${code:-0}, expected timeout (124)"; exit 1; }
+          grep -q attached out.txt
+
+  aya-template:
+    name: Build and load Aya template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (stable + nightly with rust-src)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup toolchain install nightly --profile minimal --component rust-src
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/bpf-linker
+            ~/.cargo/registry
+            ~/.cargo/git
+            skills/ebpf-architect/templates/rust-aya/target
+            skills/ebpf-architect/templates/rust-aya/myapp-ebpf/target
+          key: aya-${{ runner.os }}-${{ hashFiles('skills/ebpf-architect/templates/rust-aya/**/Cargo.toml') }}
+      - name: Install bpf-linker
+        run: command -v bpf-linker || cargo install bpf-linker
+      - name: Build
+        working-directory: skills/ebpf-architect/templates/rust-aya
+        run: make
+      - name: Load on a veth pair
+        working-directory: skills/ebpf-architect/templates/rust-aya
+        run: |
+          sudo ip link add v0 type veth peer name v1
+          sudo ip link set v0 up && sudo ip link set v1 up
+          sudo RUST_LOG=info timeout 5 ./target/release/myapp -i v0 -s -b 203.0.113.7 > out.txt 2>&1 || code=$?
+          cat out.txt
+          [ "${code:-0}" = "124" ] || { echo "myapp exited with ${code:-0}, expected timeout (124)"; exit 1; }
+          grep -q attached out.txt
