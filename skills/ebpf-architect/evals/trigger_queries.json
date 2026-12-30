@@ -1,0 +1,18 @@
+[
+  {"query": "write an ebpf program to count syscalls per process", "should_trigger": true},
+  {"query": "my XDP program gets 'invalid access to packet' from the verifier", "should_trigger": true},
+  {"query": "how do I use aya to attach a kprobe in rust", "should_trigger": true},
+  {"query": "convert this bcc python script to libbpf", "should_trigger": true},
+  {"query": "build a load balancer that runs in the kernel on the NIC fast path", "should_trigger": true},
+  {"query": "I need a runtime security agent that detects reverse shells on linux hosts", "should_trigger": true},
+  {"query": "what's the difference between fentry and kprobe", "should_trigger": true},
+  {"query": "bpftool map dump shows nothing, why", "should_trigger": true},
+  {"query": "trace which process is opening /etc/shadow", "should_trigger": true},
+  {"query": "write a TC program that rewrites the destination port", "should_trigger": true},
+  {"query": "set up iptables rules to block port 22", "should_trigger": false},
+  {"query": "write a linux kernel module that adds a char device", "should_trigger": false},
+  {"query": "how do I use strace to debug my app", "should_trigger": false},
+  {"query": "configure prometheus node exporter", "should_trigger": false},
+  {"query": "write a rust tcp server with tokio", "should_trigger": false},
+  {"query": "explain Berkeley DB transactions", "should_trigger": false}
+]
