@@ -56,7 +56,7 @@ if [ -r /sys/kernel/security/lsm ]; then
 fi
 
 jit="$(cat /proc/sys/net/core/bpf_jit_enable 2>/dev/null || echo '?')"
-[ "$jit" = "1" ] && ok "JIT" "enabled" || warn "JIT" "bpf_jit_enable=$jit"
+if [ "$jit" = "1" ]; then ok "JIT" "enabled"; else warn "JIT" "bpf_jit_enable=$jit"; fi
 unpriv="$(cat /proc/sys/kernel/unprivileged_bpf_disabled 2>/dev/null || echo '?')"
 ok "unprivileged_bpf" "disabled=$unpriv (loading needs CAP_BPF or root)"
 
@@ -64,21 +64,21 @@ ok "unprivileged_bpf" "disabled=$unpriv (loading needs CAP_BPF or root)"
 ver() { "$@" 2>/dev/null | head -1; }
 if command -v clang >/dev/null 2>&1; then
   cv="$(clang --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
-  [ "${cv%%.*}" -ge 12 ] 2>/dev/null && ok "clang" "$cv" || warn "clang" "$cv (need 12+, 16+ recommended)"
+  if [ "${cv%%.*}" -ge 12 ] 2>/dev/null; then ok "clang" "$cv"; else warn "clang" "$cv (need 12+, 16+ recommended)"; fi
 else miss "clang" "install clang/llvm (apt install clang llvm)"; fi
-command -v llvm-strip >/dev/null 2>&1 && ok "llvm-strip" "found" || warn "llvm-strip" "not found (optional)"
+if command -v llvm-strip >/dev/null 2>&1; then ok "llvm-strip" "found"; else warn "llvm-strip" "not found (optional)"; fi
 command -v bpftool >/dev/null 2>&1 && ok "bpftool" "$(ver bpftool version)" || miss "bpftool" "apt install linux-tools-\$(uname -r) or build from github.com/libbpf/bpftool"
 if pkg-config --exists libbpf 2>/dev/null; then ok "libbpf" "$(pkg-config --modversion libbpf)"
 else warn "libbpf" "no system libbpf (fine if vendored as a submodule, or using Aya)"; fi
-command -v pahole >/dev/null 2>&1 && ok "pahole" "$(ver pahole --version)" || warn "pahole" "not found (optional: inspect struct layouts)"
-command -v bpftrace >/dev/null 2>&1 && ok "bpftrace" "$(ver bpftrace --version)" || warn "bpftrace" "not found (optional: prototyping)"
-command -v veristat >/dev/null 2>&1 && ok "veristat" "found" || warn "veristat" "not found (optional: verifier stats)"
+if command -v pahole >/dev/null 2>&1; then ok "pahole" "$(ver pahole --version)"; else warn "pahole" "not found (optional: inspect struct layouts)"; fi
+if command -v bpftrace >/dev/null 2>&1; then ok "bpftrace" "$(ver bpftrace --version)"; else warn "bpftrace" "not found (optional: prototyping)"; fi
+if command -v veristat >/dev/null 2>&1; then ok "veristat" "found"; else warn "veristat" "not found (optional: verifier stats)"; fi
 
 # Rust
 if command -v cargo >/dev/null 2>&1; then
   ok "cargo" "$(ver cargo --version)"
-  rustup toolchain list 2>/dev/null | grep -q nightly && ok "rust nightly" "installed (needed to build Aya eBPF crates)" || warn "rust nightly" "rustup toolchain install nightly --component rust-src"
-  command -v bpf-linker >/dev/null 2>&1 && ok "bpf-linker" "found" || warn "bpf-linker" "cargo install bpf-linker (needed for Aya)"
+  if rustup toolchain list 2>/dev/null | grep -q nightly; then ok "rust nightly" "installed (needed to build Aya eBPF crates)"; else warn "rust nightly" "rustup toolchain install nightly --component rust-src"; fi
+  if command -v bpf-linker >/dev/null 2>&1; then ok "bpf-linker" "found"; else warn "bpf-linker" "cargo binstall bpf-linker, or the release tarball (needed for Aya)"; fi
 else
   warn "cargo" "not installed (only needed for Rust: curl https://sh.rustup.rs -sSf | sh)"
 fi
@@ -88,8 +88,8 @@ if [ "$(id -u)" = "0" ]; then ok "privileges" "root"
 elif command -v capsh >/dev/null 2>&1 && capsh --print | grep -qE 'cap_bpf|cap_sys_admin'; then ok "privileges" "has CAP_BPF/CAP_SYS_ADMIN"
 else warn "privileges" "not root: load with sudo or grant CAP_BPF,CAP_PERFMON,CAP_NET_ADMIN"; fi
 
-mountpoint -q /sys/fs/bpf 2>/dev/null && ok "bpffs" "/sys/fs/bpf mounted" || warn "bpffs" "mount -t bpf bpf /sys/fs/bpf (needed for pinning)"
-[ -d /sys/kernel/tracing/events ] || [ -d /sys/kernel/debug/tracing/events ] && ok "tracefs" "available" || warn "tracefs" "mount -t tracefs nodev /sys/kernel/tracing"
+if mountpoint -q /sys/fs/bpf 2>/dev/null; then ok "bpffs" "/sys/fs/bpf mounted"; else warn "bpffs" "mount -t bpf bpf /sys/fs/bpf (needed for pinning)"; fi
+if [ -d /sys/kernel/tracing/events ] || [ -d /sys/kernel/debug/tracing/events ]; then ok "tracefs" "available"; else warn "tracefs" "mount -t tracefs nodev /sys/kernel/tracing"; fi
 
 echo
 echo "summary: $MISSES missing, $WARNS warning(s)"
