@@ -1,0 +1,37 @@
+name: Lint rule issue
+description: A false positive, a missed problem, or a wrong fix suggestion from ebpf_lint.py
+labels: ["area: linter", "needs-triage"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - False positive (flagged correct code)
+        - False negative (missed a real problem)
+        - Wrong or unclear fix message
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      placeholder: "LOOP002"
+  - type: textarea
+    id: code
+    attributes:
+      label: Smallest source that shows it
+      description: Ideally a complete .bpf.c or Aya main.rs of a few lines.
+      render: c
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Linter output
+      render: text
+  - type: textarea
+    id: verifier
+    attributes:
+      label: What does the verifier say?
+      description: Does the code load? Paste the verifier result if you have it.

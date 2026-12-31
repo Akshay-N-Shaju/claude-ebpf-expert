@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a new rule, reference topic, template, or skill behaviour
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of addition?
+      options:
+        - New lint rule
+        - New reference topic
+        - New template (C / Rust)
+        - Skill workflow change
+        - Tooling / CI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong or is missing today when the skill handles an eBPF task?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would add, with examples. For rules give a bad snippet, the fix, and the verifier error it prevents.
+    validations:
+      required: true
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Will you open a PR?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"

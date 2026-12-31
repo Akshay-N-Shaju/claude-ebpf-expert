@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in the skill, scripts, templates or references is wrong
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please give enough detail to reproduce it.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Skill workflow (SKILL.md)
+        - Lint script (ebpf_lint.py)
+        - Verifier log explainer
+        - check_env.sh / gen_vmlinux.sh
+        - C template
+        - Rust (Aya) template
+        - Reference docs (wrong fact or version)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps or input to reproduce
+      description: Commands, source snippet, or verifier log. Use code blocks.
+      render: shell
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel and distro
+      placeholder: "6.8.0-45-generic, Ubuntu 24.04"
+  - type: input
+    id: tools
+    attributes:
+      label: Toolchain versions
+      placeholder: "clang 18, libbpf 1.3, bpftool 7.4 / rustc nightly-2026-12-01, aya 0.13"
+  - type: textarea
+    id: source
+    attributes:
+      label: Source for the correct behaviour (for wrong facts)
+      description: Kernel commit, docs link, or man page.
