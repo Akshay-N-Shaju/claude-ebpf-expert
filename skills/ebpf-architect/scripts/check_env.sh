@@ -67,7 +67,7 @@ if command -v clang >/dev/null 2>&1; then
   if [ "${cv%%.*}" -ge 12 ] 2>/dev/null; then ok "clang" "$cv"; else warn "clang" "$cv (need 12+, 16+ recommended)"; fi
 else miss "clang" "install clang/llvm (apt install clang llvm)"; fi
 if command -v llvm-strip >/dev/null 2>&1; then ok "llvm-strip" "found"; else warn "llvm-strip" "not found (optional)"; fi
-command -v bpftool >/dev/null 2>&1 && ok "bpftool" "$(ver bpftool version)" || miss "bpftool" "apt install linux-tools-\$(uname -r) or build from github.com/libbpf/bpftool"
+if command -v bpftool >/dev/null 2>&1; then ok "bpftool" "$(ver bpftool version)"; else miss "bpftool" "apt install linux-tools-\$(uname -r) or build from github.com/libbpf/bpftool"; fi
 if pkg-config --exists libbpf 2>/dev/null; then ok "libbpf" "$(pkg-config --modversion libbpf)"
 else warn "libbpf" "no system libbpf (fine if vendored as a submodule, or using Aya)"; fi
 if command -v pahole >/dev/null 2>&1; then ok "pahole" "$(ver pahole --version)"; else warn "pahole" "not found (optional: inspect struct layouts)"; fi
