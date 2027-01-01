@@ -86,14 +86,18 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/.cargo/bin/bpf-linker
             ~/.cargo/registry
             ~/.cargo/git
             skills/ebpf-architect/templates/rust-aya/target
             skills/ebpf-architect/templates/rust-aya/myapp-ebpf/target
           key: aya-${{ runner.os }}-${{ hashFiles('skills/ebpf-architect/templates/rust-aya/**/Cargo.toml') }}
-      - name: Install bpf-linker
-        run: command -v bpf-linker || cargo install bpf-linker
+      - name: Install bpf-linker (prebuilt release)
+        run: |
+          curl -sSfL -o /tmp/bpf-linker.tar.zst \
+            https://github.com/aya-rs/bpf-linker/releases/latest/download/bpf-linker-x86_64-unknown-linux-musl.tar.zst
+          mkdir -p "$HOME/.local/bin" && tar -xpf /tmp/bpf-linker.tar.zst -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/bpf-linker" --version
       - name: Build
         working-directory: skills/ebpf-architect/templates/rust-aya
         run: make
