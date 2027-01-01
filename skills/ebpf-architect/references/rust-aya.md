@@ -10,7 +10,7 @@ needed at runtime). Starter project: `templates/rust-aya/`, or
 ```bash
 rustup toolchain install stable
 rustup toolchain install nightly --component rust-src
-cargo install bpf-linker            # on macOS/ARM use: cargo install bpf-linker --no-default-features (needs LLVM)
+cargo install cargo-binstall && cargo binstall bpf-linker   # prebuilt; `cargo install` needs a matching LLVM
 cargo install cargo-generate        # optional, for the template
 ```
 

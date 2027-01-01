@@ -11,7 +11,9 @@ limactl shell ebpf
 sudo apt update && sudo apt install -y clang llvm libbpf-dev libelf-dev zlib1g-dev make pkg-config \
      linux-tools-$(uname -r) linux-tools-common bpftrace build-essential git
 curl https://sh.rustup.rs -sSf | sh -s -- -y && . ~/.cargo/env
-rustup toolchain install nightly --component rust-src && cargo install bpf-linker
+rustup toolchain install nightly --component rust-src
+curl -sSfL https://github.com/aya-rs/bpf-linker/releases/latest/download/bpf-linker-$(uname -m)-unknown-linux-musl.tar.zst \
+  | tar --zstd -xpf - -C ~/.cargo/bin          # prebuilt bpf-linker
 ```
 Lima mounts your home directory read-only by default. Make the project directory writable
 (`--mount-writable` or `mounts: [{location: "~/Documents/GitHub", writable: true}]` in the YAML) so
