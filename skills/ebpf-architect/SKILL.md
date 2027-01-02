@@ -34,7 +34,7 @@ bash <skill-dir>/scripts/check_env.sh
 
 It reports kernel version, BTF, bpftool, clang/LLVM, libbpf, Rust toolchain and privileges.
 - On **macOS or Windows**, code can be written locally but must be built and run in a Linux VM
-  (Lima, OrbStack, UTM, WSL2). Say so and give the commands in `references/testing.md`.
+  (Lima, OrbStack, Docker Desktop, UTM, WSL2). Say so and give the commands in `references/testing.md`.
 - The **lowest kernel version** you must support limits which features you can use. Check
   `references/kernel-compat.md` before relying on anything newer than 5.8.
 - If you cannot run commands on the target, ask the user for `uname -r` and whether
