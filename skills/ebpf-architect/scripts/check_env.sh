@@ -13,7 +13,7 @@ os="$(uname -s)"
 echo "eBPF environment check ($(uname -srm))"
 
 if [ "$os" != "Linux" ]; then
-  miss "linux kernel" "$os cannot load eBPF. Build and run in a Linux VM (Lima: 'limactl start template://ubuntu-lts', OrbStack, UTM, WSL2)."
+  miss "linux kernel" "$os cannot load eBPF. Build and run in a Linux VM (Lima: 'limactl start template://ubuntu-lts', OrbStack, Docker Desktop with a privileged container, UTM, WSL2)."
   for t in clang rustc cargo; do
     command -v "$t" >/dev/null 2>&1 && ok "$t (host)" "$($t --version 2>/dev/null | head -1)"
   done
