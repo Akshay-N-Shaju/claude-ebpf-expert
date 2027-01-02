@@ -22,6 +22,25 @@ and generate vmlinux.h inside the VM.
 
 **OrbStack**: `orb create ubuntu ebpf`, then `orb -m ebpf`. Fast. Your Mac files are under `/Users/...`.
 
+**Docker Desktop** (if you already have it, this needs nothing else): it runs a Linux VM, and a
+privileged container can load eBPF programs into that VM's kernel.
+```bash
+docker run --rm -it --privileged --pid=host \
+  -v /sys/fs/bpf:/sys/fs/bpf -v /sys/kernel/debug:/sys/kernel/debug \
+  -v /sys/kernel/tracing:/sys/kernel/tracing \
+  -v "$PWD":/src -w /src ubuntu:24.04 bash
+# inside the container:
+apt update && apt install -y clang llvm libbpf-dev libelf-dev zlib1g-dev make pkg-config curl
+ls /sys/kernel/btf/vmlinux        # check BTF before relying on CO-RE
+```
+Things to know:
+- The kernel is Docker Desktop's own VM kernel. You cannot pick its version or config, so check
+  it with `uname -r` and `bash scripts/check_env.sh` inside the container.
+- There is no `linux-tools-$(uname -r)` package for that kernel. Use a static bpftool from
+  github.com/libbpf/bpftool/releases.
+- Tracing programs see processes in the Docker VM (your containers), not macOS processes.
+- For XDP on container interfaces (veth), use generic/SKB mode (`-s` in the templates).
+
 **Specific kernels**: use `virtme-ng` (`vng -r v6.6 -- ./run_tests.sh`) to boot any kernel in
 seconds, or `vmtest` (github.com/danobi/vmtest) for CI across many kernel versions.
 
