@@ -65,7 +65,7 @@ tests/            linter and explainer tests with fixtures
 
 ## Requirements for the generated code
 
-eBPF runs on Linux. On macOS, develop in a Linux VM (Lima, OrbStack, UTM) with kernel 5.15+
+eBPF runs on Linux. On macOS, develop in a Linux VM (Lima, OrbStack, Docker Desktop, UTM) with kernel 5.15+
 and BTF enabled (`/sys/kernel/btf/vmlinux`). See
 [references/testing.md](skills/ebpf-architect/references/testing.md).
 
